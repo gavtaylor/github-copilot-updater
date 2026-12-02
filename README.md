@@ -52,6 +52,36 @@ The script detects whether it's being run directly or sourced, and only
 auto-executes when run directly, so sourcing it just makes the
 `update-copilot` function available in your shell without running it.
 
+### Automatically check after DNF5 transactions
+
+On systems using DNF5 and systemd, the optional Actions plugin can schedule an
+update check after a package transaction, including `dnf upgrade`. From a
+local clone of this repository, install the plugin and the root-owned hook:
+
+```bash
+sudo dnf install libdnf5-plugin-actions
+sudo install -d -m 755 /usr/local/libexec/github-copilot-updater
+sudo install -m 755 update-copilot.sh /usr/local/libexec/github-copilot-updater/update-copilot
+sudo install -m 755 dnf/dnf-hook.sh /usr/local/libexec/github-copilot-updater/dnf-hook
+sudo install -d -m 755 /etc/dnf/libdnf5-plugins/actions.d
+sudo install -m 644 dnf/copilot-updater.actions /etc/dnf/libdnf5-plugins/actions.d/copilot-updater.actions
+```
+
+Keep the installed scripts and their parent directories root-owned and update
+them from a trusted checkout. The hook runs as root, schedules a systemd
+service and waits for DNF to exit before invoking the updater. Updates run
+in the background; inspect their results with
+`journalctl -u 'github-copilot-updater-*.service'`. Concurrent checks are
+serialized. The updater disables the Actions plugin for its own DNF install
+to prevent another hook invocation; other Actions hooks will not run for
+that install either.
+
+The hook also runs after other DNF transactions, but not necessarily when
+there is no transaction. It does not add Copilot to DNF's update list or
+provide rollback. The updater may install Copilot if it is not already
+installed. Remove the `.actions` file to disable the hook. Reinstall both
+scripts from the checkout when updating this integration.
+
 ## What it does
 
 1. Reads the currently installed version (`rpm -q` or `dpkg-query`).
