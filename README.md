@@ -75,10 +75,11 @@ run as root; unprivileged queries use the last prepared repository. Cache-only
 operations do not contact GitHub.
 
 The upstream RPM is unsigned, so package signature verification is disabled
-**only for this local repository**. The download is checked against the
-SHA-256 digest published by GitHub's release API over HTTPS; this is not a
-publisher signature. Keep the scripts, repository configuration and repository
-directory root-owned, and update them only from a trusted checkout.
+**only for this local repository**. The release API and RPM download require
+HTTPS, including redirects. The download is checked against the SHA-256 digest
+published by GitHub's release API; this is not a publisher signature. Keep the
+scripts, repository configuration and repository directory root-owned, and
+update them only from a trusted checkout.
 
 Failed refreshes are reported without blocking unrelated DNF operations; the
 previous repository remains available. Older downloaded repositories remain

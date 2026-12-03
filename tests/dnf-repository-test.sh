@@ -8,6 +8,10 @@ trap 'rm -rf "$tmp_dir"' EXIT
 mkdir "$tmp_dir/bin" "$tmp_dir/repository"
 cat > "$tmp_dir/bin/curl" <<'EOF'
 #!/usr/bin/env bash
+if [[ " $* " != *" --proto =https "* || " $* " != *" --proto-redir =https "* ]]; then
+    echo "HTTPS-only transport and redirects are required" >&2
+    exit 1
+fi
 if [[ "$*" == *releases/latest* ]]; then
     cat "$RELEASE_JSON"
 else

@@ -39,7 +39,8 @@ refresh_repository() (
         echo "Copilot repository: invalid installed RPM version" >&2
         return 1
     fi
-    if ! release=$(curl -fsSL --connect-timeout 10 --max-time 30 \
+    if ! release=$(curl -fsSL --proto '=https' --proto-redir '=https' \
+        --connect-timeout 10 --max-time 30 \
         https://api.github.com/repos/github/app/releases/latest); then
         echo "Copilot repository: failed to fetch the latest release" >&2
         return 1
@@ -86,7 +87,8 @@ refresh_repository() (
 
     echo "Copilot repository: downloading release $tag before the DNF transaction" >&2
     stage=$(mktemp -d "$repo_root/.repository.XXXXXXXX") || return 1
-    if ! curl -fsSL --connect-timeout 10 --max-time 1800 "$url" \
+    if ! curl -fsSL --proto '=https' --proto-redir '=https' \
+        --connect-timeout 10 --max-time 1800 "$url" \
         -o "$stage/GitHub-Copilot-linux-x64.rpm"; then
         echo "Copilot repository: RPM download failed" >&2
         return 1
