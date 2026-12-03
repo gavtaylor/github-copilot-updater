@@ -52,6 +52,41 @@ The script detects whether it's being run directly or sourced, and only
 auto-executes when run directly, so sourcing it just makes the
 `update-copilot` function available in your shell without running it.
 
+### Integrate with DNF5
+
+The DNF5 Actions plugin maintains a local repository, allowing Copilot updates
+to appear in DNF's normal transaction. From a trusted local clone, install:
+
+```bash
+sudo dnf install libdnf5-plugin-actions createrepo_c jq curl
+sudo install -d -m 755 /usr/local/libexec/github-copilot-updater
+sudo install -m 755 dnf/refresh-repository.sh /usr/local/libexec/github-copilot-updater/refresh-repository
+sudo install -d -m 755 /etc/dnf/libdnf5-plugins/actions.d
+sudo install -m 644 dnf/copilot-updater.actions /etc/dnf/libdnf5-plugins/actions.d/copilot-updater.actions
+sudo install -m 644 dnf/github-copilot.repo /etc/yum.repos.d/github-copilot.repo
+```
+
+Before DNF resolves a transaction, the hook compares the installed RPM version
+with the latest GitHub release. When a newer version is available, it downloads
+the RPM and generates repository metadata. This download happens **before**
+DNF asks for confirmation; the RPM is reused on subsequent checks. If Copilot
+isn't installed, the hook does not install it. The hook runs only when DNF is
+run as root; unprivileged queries use the last prepared repository. Cache-only
+operations do not contact GitHub.
+
+The upstream RPM is unsigned, so package signature verification is disabled
+**only for this local repository**. The release API and RPM download require
+HTTPS, including redirects. The download is checked against the SHA-256 digest
+published by GitHub's release API; this is not a publisher signature. Keep the
+scripts, repository configuration and repository directory root-owned, and
+update them only from a trusted checkout.
+
+Failed refreshes are reported without blocking unrelated DNF operations; the
+previous repository remains available. Older downloaded repositories remain
+under `/var/lib/github-copilot-updater/repository` and consume disk space.
+To disable the integration, remove both the `.actions` file and the
+`github-copilot.repo` file. The manual script remains available separately.
+
 ## What it does
 
 1. Reads the currently installed version (`rpm -q` or `dpkg-query`).
@@ -70,13 +105,9 @@ auto-executes when run directly, so sourcing it just makes the
 
 ## Known limitations
 
-- **No checksum/signature verification.** GitHub does not currently publish a
-  `SHA256SUMS` file or a signature for the `.rpm`/`.deb` release assets (only
-  the macOS `.tar.gz` and Linux `.AppImage` builds have Tauri updater
-  signatures). The script downloads over HTTPS from `github.com` directly but
-  cannot cryptographically verify the package contents beyond that. If GitHub
-  starts publishing checksums for these assets, this script should be updated
-  to verify against them.
+- **Manual script: no checksum/signature verification.** The standalone script
+  downloads over HTTPS but does not check the digest published by GitHub's
+  release API. The upstream RPM and DEB assets are unsigned.
 - Only supports `x64` builds. Open an issue/PR if you need `arm64` support.
 
 ## Contributing

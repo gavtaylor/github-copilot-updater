@@ -1,0 +1,8 @@
+[github-copilot-local]
+name=GitHub Copilot local repository
+baseurl=file:///var/lib/github-copilot-updater/repository/current
+enabled=1
+metadata_expire=0
+skip_if_unavailable=1
+gpgcheck=0
+repo_gpgcheck=0
