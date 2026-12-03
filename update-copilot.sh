@@ -19,7 +19,6 @@ ASSET_BASENAME="GitHub-Copilot-linux"
 
 update-copilot() {
     local current latest pkg_file gh_pid installed pkg_mgr pkg_name pkg_version_query asset_ext download_url
-    local -a dnf_options=()
 
     if command -v rpm >/dev/null 2>&1 && (command -v dnf >/dev/null 2>&1 || command -v yum >/dev/null 2>&1); then
         pkg_mgr="rpm"
@@ -76,10 +75,7 @@ update-copilot() {
     fi
 
     if [[ "$pkg_mgr" == "rpm" ]]; then
-        if [[ "${COPILOT_DNF_HOOK:-0}" == "1" ]]; then
-            dnf_options=(--disable-plugin=actions)
-        fi
-        if ! sudo dnf "${dnf_options[@]}" install -y "$pkg_file"; then
+        if ! sudo dnf install -y "$pkg_file"; then
             echo "✗ Installation failed."
             return 1
         fi

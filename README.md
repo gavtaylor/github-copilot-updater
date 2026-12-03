@@ -52,35 +52,39 @@ The script detects whether it's being run directly or sourced, and only
 auto-executes when run directly, so sourcing it just makes the
 `update-copilot` function available in your shell without running it.
 
-### Automatically check after DNF5 transactions
+### Integrate with DNF5
 
-On systems using DNF5 and systemd, the optional Actions plugin can schedule an
-update check after a package transaction, including `dnf upgrade`. From a
-local clone of this repository, install the plugin and the root-owned hook:
+The DNF5 Actions plugin maintains a local repository, allowing Copilot updates
+to appear in DNF's normal transaction. From a trusted local clone, install:
 
 ```bash
-sudo dnf install libdnf5-plugin-actions
+sudo dnf install libdnf5-plugin-actions createrepo_c jq curl
 sudo install -d -m 755 /usr/local/libexec/github-copilot-updater
-sudo install -m 755 update-copilot.sh /usr/local/libexec/github-copilot-updater/update-copilot
-sudo install -m 755 dnf/dnf-hook.sh /usr/local/libexec/github-copilot-updater/dnf-hook
+sudo install -m 755 dnf/refresh-repository.sh /usr/local/libexec/github-copilot-updater/refresh-repository
 sudo install -d -m 755 /etc/dnf/libdnf5-plugins/actions.d
 sudo install -m 644 dnf/copilot-updater.actions /etc/dnf/libdnf5-plugins/actions.d/copilot-updater.actions
+sudo install -m 644 dnf/github-copilot.repo /etc/yum.repos.d/github-copilot.repo
 ```
 
-Keep the installed scripts and their parent directories root-owned and update
-them from a trusted checkout. The hook runs as root, schedules a systemd
-service and waits for DNF to exit before invoking the updater. Updates run
-in the background; inspect their results with
-`journalctl -u 'github-copilot-updater-*.service'`. Concurrent checks are
-serialized. The updater disables the Actions plugin for its own DNF install
-to prevent another hook invocation; other Actions hooks will not run for
-that install either.
+Before DNF resolves a transaction, the hook compares the installed RPM version
+with the latest GitHub release. When a newer version is available, it downloads
+the RPM and generates repository metadata. This download happens **before**
+DNF asks for confirmation; the RPM is reused on subsequent checks. If Copilot
+isn't installed, the hook does not install it. The hook runs only when DNF is
+run as root; unprivileged queries use the last prepared repository. Cache-only
+operations do not contact GitHub.
 
-The hook also runs after other DNF transactions, but not necessarily when
-there is no transaction. It does not add Copilot to DNF's update list or
-provide rollback. The updater may install Copilot if it is not already
-installed. Remove the `.actions` file to disable the hook. Reinstall both
-scripts from the checkout when updating this integration.
+The upstream RPM is unsigned, so package signature verification is disabled
+**only for this local repository**. The download is checked against the
+SHA-256 digest published by GitHub's release API over HTTPS; this is not a
+publisher signature. Keep the scripts, repository configuration and repository
+directory root-owned, and update them only from a trusted checkout.
+
+Failed refreshes are reported without blocking unrelated DNF operations; the
+previous repository remains available. Older downloaded repositories remain
+under `/var/lib/github-copilot-updater/repository` and consume disk space.
+To disable the integration, remove both the `.actions` file and the
+`github-copilot.repo` file. The manual script remains available separately.
 
 ## What it does
 
@@ -100,13 +104,9 @@ scripts from the checkout when updating this integration.
 
 ## Known limitations
 
-- **No checksum/signature verification.** GitHub does not currently publish a
-  `SHA256SUMS` file or a signature for the `.rpm`/`.deb` release assets (only
-  the macOS `.tar.gz` and Linux `.AppImage` builds have Tauri updater
-  signatures). The script downloads over HTTPS from `github.com` directly but
-  cannot cryptographically verify the package contents beyond that. If GitHub
-  starts publishing checksums for these assets, this script should be updated
-  to verify against them.
+- **Manual script: no checksum/signature verification.** The standalone script
+  downloads over HTTPS but does not check the digest published by GitHub's
+  release API. The upstream RPM and DEB assets are unsigned.
 - Only supports `x64` builds. Open an issue/PR if you need `arm64` support.
 
 ## Contributing

@@ -1,1 +1,1 @@
-post_transaction:::enabled=host-only:/usr/local/libexec/github-copilot-updater/dnf-hook ${pid}
+repos_configured:::enabled=host-only:/usr/local/libexec/github-copilot-updater/refresh-repository ${conf.cacheonly} ${conf.github-copilot-local.enabled}
