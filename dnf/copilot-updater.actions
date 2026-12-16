@@ -1,1 +1,2 @@
 repos_configured:::enabled=host-only:/usr/local/libexec/github-copilot-updater/refresh-repository ${conf.cacheonly} ${conf.github-copilot-local.enabled}
+post_transaction:github:in:enabled=host-only:/usr/local/libexec/github-copilot-updater/cleanup-repository ${pkg.action} ${pkg.full_nevra}

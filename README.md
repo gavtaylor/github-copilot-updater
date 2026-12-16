@@ -61,6 +61,7 @@ to appear in DNF's normal transaction. From a trusted local clone, install:
 sudo dnf install libdnf5-plugin-actions createrepo_c jq curl
 sudo install -d -m 755 /usr/local/libexec/github-copilot-updater
 sudo install -m 755 dnf/refresh-repository.sh /usr/local/libexec/github-copilot-updater/refresh-repository
+sudo install -m 755 dnf/cleanup-repository.sh /usr/local/libexec/github-copilot-updater/cleanup-repository
 sudo install -d -m 755 /etc/dnf/libdnf5-plugins/actions.d
 sudo install -m 644 dnf/copilot-updater.actions /etc/dnf/libdnf5-plugins/actions.d/copilot-updater.actions
 sudo install -m 644 dnf/github-copilot.repo /etc/yum.repos.d/github-copilot.repo
@@ -82,9 +83,11 @@ scripts, repository configuration and repository directory root-owned, and
 update them only from a trusted checkout.
 
 Failed refreshes are reported without blocking unrelated DNF operations; the
-previous repository remains available. Older downloaded repositories remain
-under `/var/lib/github-copilot-updater/repository` and consume disk space.
-To disable the integration, remove both the `.actions` file and the
+previous repository remains available. After a successful Copilot installation
+or upgrade, the post-transaction hook removes old repository snapshots if the
+current repository version matches the installed RPM. It retains the current
+repository and preserves snapshots on failed transactions. To disable the
+integration, remove both the `.actions` file and the
 `github-copilot.repo` file. The manual script remains available separately.
 
 ## What it does
